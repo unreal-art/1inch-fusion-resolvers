@@ -1,0 +1,91 @@
+import { CrossChainResolver } from './resolver';
+import { ResolverParams } from './types';
+import { createHash } from 'crypto';
+import { keccak256, toHex } from 'viem';
+
+// Helper functions
+const generateSecret = (): string => {
+  return toHex(crypto.getRandomValues(new Uint8Array(32)));
+};
+
+const calculateSecretHash = (secret: string): string => {
+  return keccak256(toHex(Buffer.from(secret, 'utf-8')));
+};
+
+// Example configuration
+const config = {
+  etherlink: {
+    rpcUrl: 'http://127.0.0.1:8545',
+    htlcAddress: '0x0000000000000000000000000000000000000000', // Replace with actual address
+    chainId: 1337 // Local chainId
+  },
+  privateKey: '0x0000000000000000000000000000000000000000000000000000000000000000' // Replace with actual private key
+};
+
+async function runDemo() {
+  console.log('🌉 1inch Fusion Cross-Chain Swap Demo');
+  console.log('--------------------------------------');
+  
+  // Create resolver
+  const resolver = new CrossChainResolver(config.etherlink, config.privateKey);
+  
+  // Generate a secret and hash for the atomic swap
+  const secret = generateSecret();
+  const secretHash = calculateSecretHash(secret);
+  
+  console.log(`🔑 Generated secret: ${secret}`);
+  console.log(`📝 Secret hash: ${secretHash}`);
+  
+  // Prepare swap parameters
+  const now = Math.floor(Date.now() / 1000);
+  const params: ResolverParams = {
+    swapId: toHex(crypto.getRandomValues(new Uint8Array(32))),
+    sourceChain: 'Etherlink',
+    sourceAddress: '0xSenderAddressOnEtherlink', // Replace with actual address
+    destinationChain: 'NEAR',
+    destinationAddress: 'recipient.near', // Replace with actual NEAR address
+    amount: 1000000000000000000n, // 1 token with 18 decimals
+    secretHash: secretHash,
+    expiry: BigInt(now + 3600) // 1 hour from now
+  };
+  
+  console.log('\n📋 Swap Parameters:');
+  console.log(JSON.stringify(params, (_, v) => typeof v === 'bigint' ? v.toString() : v, 2));
+  
+  // Calculate lock contract ID
+  const lockContractId = resolver.calculateLockContractId(params);
+  console.log(`\n🔒 Lock Contract ID: ${lockContractId}`);
+  
+  // Simulate initiating a swap
+  console.log('\n🚀 Step 1: Initiating swap on Etherlink');
+  console.log('(Transaction would be sent here in a real environment)');
+  
+  // Simulate monitoring for the event on NEAR
+  console.log('\n👀 Step 2: Relayer monitors for SwapInitiated event on Etherlink');
+  console.log('Detected new swap!');
+  
+  // Simulate creating equivalent swap on NEAR
+  console.log('\n🔄 Step 3: Creating corresponding swap on NEAR');
+  console.log('(NEAR contract call would happen here)');
+  
+  // Simulate recipient revealing secret on NEAR
+  console.log('\n🔓 Step 4: Recipient reveals secret on NEAR to claim tokens');
+  console.log(`Secret revealed: ${secret}`);
+  
+  // Simulate relayer detecting secret reveal
+  console.log('\n👂 Step 5: Relayer detects secret reveal on NEAR');
+  console.log('Processing revealed secret...');
+  
+  // Simulate completing the swap on Etherlink
+  console.log('\n✅ Step 6: Completing swap on Etherlink with revealed secret');
+  console.log('(CompleteSwap transaction would be sent here)');
+  
+  // Summary
+  console.log('\n🎉 Cross-Chain Swap Completed Successfully!');
+  console.log('--------------------------------------');
+  console.log('This demo simulates the flow of a cross-chain swap using 1inch Fusion+');
+  console.log('In a real environment, these steps would involve actual blockchain transactions');
+}
+
+// Run the demo
+runDemo().catch(console.error);
