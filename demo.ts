@@ -1,6 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { CrossChainResolver } from './resolver';
-import { ResolverParams } from './types';
-import { createHash } from 'crypto';
+import type { ResolverParams } from './types';
 import { keccak256, toHex } from 'viem';
 
 // Helper functions
@@ -12,14 +13,27 @@ const calculateSecretHash = (secret: string): string => {
   return keccak256(toHex(Buffer.from(secret, 'utf-8')));
 };
 
-// Example configuration
+// Load deployment info if available
+let deploymentInfo;
+try {
+  const deploymentInfoPath = path.join(__dirname, 'deployment-info.json');
+  if (fs.existsSync(deploymentInfoPath)) {
+    deploymentInfo = JSON.parse(fs.readFileSync(deploymentInfoPath, 'utf8'));
+    console.log('📄 Loaded deployment info:', deploymentInfo);
+  }
+} catch (err) {
+  console.warn('⚠️ Could not load deployment info:', err);
+}
+
+// Etherlink testnet configuration
 const config = {
   etherlink: {
-    rpcUrl: 'http://127.0.0.1:8545',
-    htlcAddress: '0x0000000000000000000000000000000000000000', // Replace with actual address
-    chainId: 1337 // Local chainId
+    rpcUrl: 'https://node.ghostnet.etherlink.com',
+    htlcAddress: deploymentInfo?.unrealHTLC || '0x9B598B2885a32BEF748F4aB361B131e72af7F003',
+    chainId: deploymentInfo?.chainId || 128123 // Etherlink testnet chainId
   },
-  privateKey: '0x0000000000000000000000000000000000000000000000000000000000000000' // Replace with actual private key
+  // IMPORTANT: You must set your private key in an environment variable for security
+  privateKey: process.env.PRIVATE_KEY || '0x0000000000000000000000000000000000000000000000000000000000000000' // Replace with actual private key
 };
 
 async function runDemo() {
