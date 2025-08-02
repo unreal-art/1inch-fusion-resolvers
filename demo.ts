@@ -81,15 +81,30 @@ async function runDemo() {
 
   // Prepare swap parameters
   const now = Math.floor(Date.now() / 1000)
+
+  // For Etherlink/EVM operations, we need to use valid EVM addresses
+  // For NEAR addresses, we'll keep them separate for cross-chain operations
+  const nearAccountId = "unrealai.testnet" // The actual NEAR recipient address
+
+  // This is a placeholder EVM address that represents the NEAR recipient on Etherlink
+  // In a real implementation, you might use a bridge contract address or a encoded form
+  const placeholderEvmAddress = "0x0000000000000000000000000000000000000001"
+
   const params: ResolverParams = {
     swapId: toHex(crypto.getRandomValues(new Uint8Array(32))),
     sourceChain: "Etherlink",
-    sourceAddress: account.address, // Replace with actual address
+    sourceAddress: account.address,
     destinationChain: "NEAR",
-    destinationAddress: "unrealai.near", // Replace with actual NEAR address
+    destinationAddress: placeholderEvmAddress, // Must be a valid EVM address for Etherlink operations
     amount: 1000000000000000000n, // 1 token with 18 decimals
     secretHash: secretHash,
     expiry: BigInt(now + 3600), // 1 hour from now
+  }
+
+  // Store NEAR account separately for cross-chain operations
+  const crossChainInfo = {
+    nearAccountId,
+    ethereumAddress: account.address,
   }
 
   console.log("\n📋 Swap Parameters:")
