@@ -30,10 +30,19 @@ const config = {
   etherlink: {
     rpcUrl: 'https://node.ghostnet.etherlink.com',
     htlcAddress: deploymentInfo?.unrealHTLC || '0x9B598B2885a32BEF748F4aB361B131e72af7F003',
+    tokenAddress: deploymentInfo?.unrealToken || '0xd1fb2a15545032a8170370d7ec47c0fc69a00eed',
+    bridgeAddress: deploymentInfo?.unrealBridge || '0x0b7b2bCA0d75e56C475BB0AE5a66884E4606B6e2',
     chainId: deploymentInfo?.chainId || 128123 // Etherlink testnet chainId
   },
+  near: {
+    networkId: 'testnet',
+    nodeUrl: 'https://rpc.testnet.near.org',
+    htlcContract: deploymentInfo?.nearHtlc || 'htlc.unrealai.testnet',
+    tokenContract: deploymentInfo?.nearToken || 'token.unrealai.testnet'
+  },
   // IMPORTANT: You must set your private key in an environment variable for security
-  privateKey: process.env.PRIVATE_KEY || '0x0000000000000000000000000000000000000000000000000000000000000000' // Replace with actual private key
+  privateKey: process.env.PRIVATE_KEY || '0x0000000000000000000000000000000000000000000000000000000000000000', // Etherlink private key
+  nearAccountId: process.env.NEAR_ACCOUNT_ID || 'unrealai.testnet' // NEAR account ID
 };
 
 async function runDemo() {
