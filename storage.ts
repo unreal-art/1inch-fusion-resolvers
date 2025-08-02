@@ -1,6 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { ResolverParams, SwapSecret, SwapStatus, SwapStorage } from './types';
+import { SwapStatus } from './types';
+import type { ResolverParams, SwapSecret, SwapStorage } from './types';
+
+// Custom replacer for JSON.stringify to handle BigInt
+const jsonReplacer = (_key: string, value: any): any => {
+  return typeof value === 'bigint' ? value.toString() : value;
+};
 
 /**
  * File-based storage implementation for the cross-chain resolver
@@ -27,7 +33,7 @@ export class FileSwapStorage implements SwapStorage {
         try {
           await fs.access(file);
         } catch {
-          await fs.writeFile(file, JSON.stringify({}, null, 2));
+          await fs.writeFile(file, JSON.stringify({}, jsonReplacer, 2));
         }
       }
     } catch (err) {
@@ -45,7 +51,7 @@ export class FileSwapStorage implements SwapStorage {
         status: SwapStatus.INITIATED,
         createdAt: Date.now()
       };
-      await fs.writeFile(this.swapsFile, JSON.stringify(swaps, null, 2));
+      await fs.writeFile(this.swapsFile, JSON.stringify(swaps, jsonReplacer, 2));
     } catch (err) {
       console.error('Failed to save swap:', err);
       throw err;
@@ -69,7 +75,7 @@ export class FileSwapStorage implements SwapStorage {
       swaps[swapId].status = status;
       swaps[swapId].updatedAt = Date.now();
       
-      await fs.writeFile(this.swapsFile, JSON.stringify(swaps, null, 2));
+      await fs.writeFile(this.swapsFile, JSON.stringify(swaps, jsonReplacer, 2));
     } catch (err) {
       console.error('Failed to update swap status:', err);
       throw err;
@@ -84,7 +90,7 @@ export class FileSwapStorage implements SwapStorage {
         preimage: swapSecret.preimage,
         revealedAt: Date.now()
       };
-      await fs.writeFile(this.secretsFile, JSON.stringify(secrets, null, 2));
+      await fs.writeFile(this.secretsFile, JSON.stringify(secrets, jsonReplacer, 2));
       
       // Also update the swap status
       await this.updateSwapStatus(swapSecret.swapId, SwapStatus.COMPLETED);

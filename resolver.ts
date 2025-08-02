@@ -10,7 +10,7 @@ import {
   encodeFunctionData
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { 
+import type { 
   ResolverParams, 
   ResolverOptions, 
   SwapSecret, 
@@ -69,7 +69,7 @@ export class CrossChainResolver {
         params.amount, 
         params.expiry, 
         params.destinationChain, 
-        params.targetAddressOnDestination
+        params.targetAddressOnDestination || ''
       ]
     );
     
@@ -89,12 +89,42 @@ export class CrossChainResolver {
         chain: {
           id: this.etherlinkConfig.chainId,
           name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
           rpcUrls: {
             default: { http: [this.etherlinkConfig.rpcUrl] }
           }
         },
         transport: http()
       });
+      
+      // Create public client for nonce retrieval
+      const publicClient = createPublicClient({
+        chain: {
+          id: this.etherlinkConfig.chainId,
+          name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
+          rpcUrls: {
+            default: { http: [this.etherlinkConfig.rpcUrl] }
+          }
+        },
+        transport: http()
+      });
+      
+      // Get the latest nonce
+      const nonce = await publicClient.getTransactionCount({
+        address: account.address,
+        blockTag: 'pending'
+      });
+      
+      console.log(`[initiateSwap] Using nonce: ${nonce} for address ${account.address}`);
       
       // Prepare transaction
       const tx = await client.writeContract({
@@ -107,9 +137,10 @@ export class CrossChainResolver {
           params.amount, 
           params.expiry, 
           params.destinationChain, 
-          params.destinationAddress
+          params.targetAddressOnDestination || params.destinationAddress
         ],
         gas: options?.gasLimit,
+        nonce: nonce,
         maxFeePerGas: options?.maxFeePerGas,
         maxPriorityFeePerGas: options?.maxPriorityFeePerGas
       });
@@ -143,12 +174,42 @@ export class CrossChainResolver {
         chain: {
           id: this.etherlinkConfig.chainId,
           name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
           rpcUrls: {
             default: { http: [this.etherlinkConfig.rpcUrl] }
           }
         },
         transport: http()
       });
+      
+      // Create public client for nonce retrieval
+      const publicClient = createPublicClient({
+        chain: {
+          id: this.etherlinkConfig.chainId,
+          name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
+          rpcUrls: {
+            default: { http: [this.etherlinkConfig.rpcUrl] }
+          }
+        },
+        transport: http()
+      });
+      
+      // Get the latest nonce
+      const nonce = await publicClient.getTransactionCount({
+        address: account.address,
+        blockTag: 'pending'
+      });
+      
+      console.log(`[completeSwap] Using nonce: ${nonce} for address ${account.address}`);
       
       // Prepare transaction
       const tx = await client.writeContract({
@@ -157,12 +218,13 @@ export class CrossChainResolver {
         functionName: 'completeSwap',
         args: [
           sourceChain,
-          sourceAddress,
+          sourceAddress || '',
           destinationAddress as `0x${string}`,
           amount,
           preimage
         ],
         gas: options?.gasLimit,
+        nonce: nonce,
         maxFeePerGas: options?.maxFeePerGas,
         maxPriorityFeePerGas: options?.maxPriorityFeePerGas
       });
@@ -171,7 +233,7 @@ export class CrossChainResolver {
       const swapId = keccak256(
         encodeAbiParameters(
           parseAbiParameters('string, string, address, uint256, string'),
-          [sourceChain, sourceAddress, destinationAddress as `0x${string}`, amount, preimage]
+          [sourceChain, sourceAddress || '', destinationAddress as `0x${string}`, amount, preimage]
         )
       );
       
@@ -200,12 +262,42 @@ export class CrossChainResolver {
         chain: {
           id: this.etherlinkConfig.chainId,
           name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
           rpcUrls: {
             default: { http: [this.etherlinkConfig.rpcUrl] }
           }
         },
         transport: http()
       });
+      
+      // Create public client for nonce retrieval
+      const publicClient = createPublicClient({
+        chain: {
+          id: this.etherlinkConfig.chainId,
+          name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
+          rpcUrls: {
+            default: { http: [this.etherlinkConfig.rpcUrl] }
+          }
+        },
+        transport: http()
+      });
+      
+      // Get the latest nonce
+      const nonce = await publicClient.getTransactionCount({
+        address: account.address,
+        blockTag: 'pending'
+      });
+      
+      console.log(`[withdraw] Using nonce: ${nonce} for address ${account.address}`);
       
       // Prepare transaction
       const tx = await client.writeContract({
@@ -217,6 +309,7 @@ export class CrossChainResolver {
           preimage
         ],
         gas: options?.gasLimit,
+        nonce: nonce,
         maxFeePerGas: options?.maxFeePerGas,
         maxPriorityFeePerGas: options?.maxPriorityFeePerGas
       });
@@ -246,12 +339,42 @@ export class CrossChainResolver {
         chain: {
           id: this.etherlinkConfig.chainId,
           name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
           rpcUrls: {
             default: { http: [this.etherlinkConfig.rpcUrl] }
           }
         },
         transport: http()
       });
+      
+      // Create public client for nonce retrieval
+      const publicClient = createPublicClient({
+        chain: {
+          id: this.etherlinkConfig.chainId,
+          name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
+          rpcUrls: {
+            default: { http: [this.etherlinkConfig.rpcUrl] }
+          }
+        },
+        transport: http()
+      });
+      
+      // Get the latest nonce
+      const nonce = await publicClient.getTransactionCount({
+        address: account.address,
+        blockTag: 'pending'
+      });
+      
+      console.log(`[refund] Using nonce: ${nonce} for address ${account.address}`);
       
       // Prepare transaction
       const tx = await client.writeContract({
@@ -260,6 +383,7 @@ export class CrossChainResolver {
         functionName: 'refund',
         args: [lockContractId as `0x${string}`],
         gas: options?.gasLimit,
+        nonce: nonce,
         maxFeePerGas: options?.maxFeePerGas,
         maxPriorityFeePerGas: options?.maxPriorityFeePerGas
       });
@@ -281,6 +405,11 @@ export class CrossChainResolver {
         chain: {
           id: this.etherlinkConfig.chainId,
           name: 'Etherlink',
+          nativeCurrency: {
+            name: 'Etherlink Ether',
+            symbol: 'ETH',
+            decimals: 18
+          },
           rpcUrls: {
             default: { http: [this.etherlinkConfig.rpcUrl] }
           }

@@ -1,161 +1,240 @@
-import fs from "fs"
-import path from "path"
-import { CrossChainResolver } from "./resolver"
-import type { ResolverParams } from "./types"
-import { createWalletClient, http, keccak256, toHex } from "viem"
-import { etherlinkTestnet } from "viem/chains"
-import { privateKeyToAccount } from "viem/accounts"
-import dotenv from "dotenv"
+#!/usr/bin/env bun
 
-dotenv.config()
+import * as crypto from 'crypto';
+import { toHex } from 'viem';
+import 'dotenv/config';
+import fs from 'fs';
+import path from 'path';
+import { privateKeyToAccount } from 'viem/accounts';
+import { CrossChainResolver } from './resolver';
+import { TokenUtils } from './token-utils';
+import type { ResolverParams } from './types';
+import { config } from './config';
 
 // Helper functions
 const generateSecret = (): string => {
-  return toHex(crypto.getRandomValues(new Uint8Array(32)))
+  return toHex(crypto.randomBytes(32));
 }
 
 const calculateSecretHash = (secret: string): string => {
-  return keccak256(toHex(Buffer.from(secret, "utf-8")))
+  return toHex(crypto.createHash('sha256').update(Buffer.from(secret.slice(2), 'hex')).digest());
 }
 
 // Load deployment info if available
-let deploymentInfo
+let deploymentInfo;
 try {
-  const deploymentInfoPath = path.join(__dirname, "deployment-info.json")
+  const deploymentInfoPath = path.join(__dirname, "deployment-info.json");
   if (fs.existsSync(deploymentInfoPath)) {
-    deploymentInfo = JSON.parse(fs.readFileSync(deploymentInfoPath, "utf8"))
-    console.log("📄 Loaded deployment info:", deploymentInfo)
+    deploymentInfo = JSON.parse(fs.readFileSync(deploymentInfoPath, "utf8"));
+    console.log("📄 Loaded deployment info:", deploymentInfo);
+  } else {
+    console.warn("⚠️ Could not find deployment-info.json");
+    deploymentInfo = {};
   }
 } catch (err) {
-  console.warn("⚠️ Could not load deployment info:", err)
+  console.warn("⚠️ Could not load deployment info:", err);
+  deploymentInfo = {};
 }
 
-// Etherlink testnet configuration
-const config = {
-  etherlink: {
-    rpcUrl: "https://node.ghostnet.etherlink.com",
-    htlcAddress:
-      deploymentInfo?.unrealHTLC ||
-      "0x9B598B2885a32BEF748F4aB361B131e72af7F003",
-    tokenAddress:
-      deploymentInfo?.unrealToken ||
-      "0xd1fb2a15545032a8170370d7ec47c0fc69a00eed",
-    bridgeAddress:
-      deploymentInfo?.unrealBridge ||
-      "0x0b7b2bCA0d75e56C475BB0AE5a66884E4606B6e2",
-    chainId: deploymentInfo?.chainId || 128123, // Etherlink testnet chainId
-  },
-  near: {
-    networkId: "testnet",
-    nodeUrl: "https://rpc.testnet.near.org",
-    htlcContract: deploymentInfo?.nearHtlc || "htlc.unrealai.testnet",
-    tokenContract: deploymentInfo?.nearToken || "token.unrealai.testnet",
-  },
-  // IMPORTANT: You must set your private key in an environment variable for security
-  privateKey:
-    process.env.PRIVATE_KEY ||
-    "0x0000000000000000000000000000000000000000000000000000000000000000", // Etherlink private key
-  nearAccountId: process.env.NEAR_ACCOUNT_ID || "unrealai.testnet", // NEAR account ID
+// Update config with deployment addresses
+config.etherlink.tokenAddress = deploymentInfo?.unrealToken || "";
+config.etherlink.htlcAddress = deploymentInfo?.unrealHTLC || "";
+config.etherlink.bridgeAddress = deploymentInfo?.unrealBridge || "";
+config.etherlink.chainId = deploymentInfo?.chainId || config.etherlink.chainId;
+config.near.htlcContract = deploymentInfo?.nearHtlc || "";
+config.near.tokenContract = deploymentInfo?.nearToken || "";
+
+// Get private key from environment
+const privateKey = process.env.PRIVATE_KEY;
+if (!privateKey) {
+  console.error('Missing PRIVATE_KEY environment variable');
+  process.exit(1);
 }
 
+// Get near account ID from environment or use default
+const nearAccountId = process.env.NEAR_ACCOUNT_ID || "unrealai.testnet";
+
+// Initialize resolver
+const resolver = new CrossChainResolver(
+  config.etherlink,
+  privateKey
+);
+
+// Initialize token utils
+const tokenUtils = new TokenUtils(
+  config.etherlink,
+  config.etherlink.tokenAddress,
+  privateKey
+);
+
+/**
+ * Run the demo
+ */
 async function runDemo() {
-  console.log("🌉 1inch Fusion Cross-Chain Swap Demo")
-  console.log("--------------------------------------")
+  console.log('🌉 1inch Fusion Cross-Chain Swap Demo');
+  console.log('--------------------------------------');
 
-  // Create resolver
-  const resolver = new CrossChainResolver(config.etherlink, config.privateKey)
+  // Generate a random secret and its hash
+  const secret = generateSecret();
+  const secretHash = calculateSecretHash(secret);
+  
+  // Save the hex versions for display and usage
+  const secretHex = secret;
+  const secretHashHex = secretHash;
 
-  // Generate a secret and hash for the atomic swap
-  const secret = generateSecret()
-  const secretHash = calculateSecretHash(secret)
-
-  console.log(`🔑 Generated secret: ${secret}`)
-  console.log(`📝 Secret hash: ${secretHash}`)
-
-  const account = privateKeyToAccount(config.privateKey as `0x${string}`)
-  const wallet = createWalletClient({
-    account,
-    chain: etherlinkTestnet,
-    transport: http(config.etherlink.rpcUrl),
-  })
+  console.log(`🔑 Generated secret: ${secret}`);
+  console.log(`📝 Secret hash: ${secretHash}`);
 
   // Prepare swap parameters
-  const now = Math.floor(Date.now() / 1000)
-
-  // For Etherlink/EVM operations, we need to use valid EVM addresses
-  // For NEAR addresses, we'll keep them separate for cross-chain operations
-  const nearAccountId = "unrealai.testnet" // The actual NEAR recipient address
+  const now = Math.floor(Date.now() / 1000);
 
   // This is a placeholder EVM address that represents the NEAR recipient on Etherlink
-  // In a real implementation, you might use a bridge contract address or a encoded form
-  const placeholderEvmAddress = "0x0000000000000000000000000000000000000001"
+  // In a real implementation, you might use a bridge contract address or an encoded form
+  const placeholderEvmAddress = "0x0000000000000000000000000000000000000001";
 
+  // Extract the actual source address from the private key
+  const account = privateKeyToAccount(privateKey as `0x${string}`);
+  const sourceAddress = account.address;
+  
   const params: ResolverParams = {
-    swapId: toHex(crypto.getRandomValues(new Uint8Array(32))),
+    swapId: toHex(crypto.randomBytes(32)),
     sourceChain: "Etherlink",
-    sourceAddress: account.address,
+    sourceAddress: sourceAddress, // Use the actual address derived from privateKey
     destinationChain: "NEAR",
-    destinationAddress: placeholderEvmAddress, // Must be a valid EVM address for Etherlink operations
-    amount: 1000000000000000000n, // 1 token with 18 decimals
-    secretHash: secretHash,
+    destinationAddress: placeholderEvmAddress,
+    amount: BigInt("1000000000000000000"), // 1 token with 18 decimals
+    secretHash: secretHashHex,
     expiry: BigInt(now + 3600), // 1 hour from now
-  }
+  };
 
   // Store NEAR account separately for cross-chain operations
   const crossChainInfo = {
     nearAccountId,
-    ethereumAddress: account.address,
-  }
+    nearContract: config.near.htlcContract
+  };
 
-  console.log("\n📋 Swap Parameters:")
+  // Log parameters
+  console.log('\n📋 Swap Parameters:');
   console.log(
     JSON.stringify(
       params,
       (_, v) => (typeof v === "bigint" ? v.toString() : v),
       2
     )
-  )
+  );
 
   // Calculate lock contract ID
-  const lockContractId = resolver.calculateLockContractId(params)
-  console.log(`\n🔒 Lock Contract ID: ${lockContractId}`)
+  const lockContractId = resolver.calculateLockContractId(params);
+  console.log(`\n🔒 Lock Contract ID: ${lockContractId}`);
 
-  // Simulate initiating a swap
-  console.log("\n🚀 Step 1: Initiating swap on Etherlink")
-  console.log("(Transaction would be sent here in a real environment)")
+  // Step 1: Check balance
+  console.log("\n💰 Step 1: Checking token balance...");
+  try {
+    const balance = await tokenUtils.getBalance(params.sourceAddress);
+    console.log(`Token balance: ${balance.toString()} (${Number(balance) / 1e18} tokens)`);
 
-  // Simulate monitoring for the event on NEAR
-  console.log(
-    "\n👀 Step 2: Relayer monitors for SwapInitiated event on Etherlink"
-  )
-  console.log("Detected new swap!")
+    if (balance < params.amount) {
+      console.error(`❌ Insufficient token balance. Need ${params.amount.toString()} but have ${balance.toString()}`);
+      return;
+    }
+  } catch (error) {
+    console.error(`❌ Error checking balance:`, error);
+    return;
+  }
 
-  // Simulate creating equivalent swap on NEAR
-  console.log("\n🔄 Step 3: Creating corresponding swap on NEAR")
-  console.log("(NEAR contract call would happen here)")
+  // Step 2: Approve tokens for the swap
+  console.log("\n💸 Step 2: Approving tokens for the swap...");
+  try {
+    // Check allowance first
+    const allowance = await tokenUtils.getAllowance(
+      params.sourceAddress,
+      config.etherlink.htlcAddress
+    );
 
-  // Simulate recipient revealing secret on NEAR
-  console.log("\n🔓 Step 4: Recipient reveals secret on NEAR to claim tokens")
-  console.log(`Secret revealed: ${secret}`)
+    console.log(`Current allowance: ${allowance.toString()}`);
 
-  // Simulate relayer detecting secret reveal
-  console.log("\n👂 Step 5: Relayer detects secret reveal on NEAR")
-  console.log("Processing revealed secret...")
+    if (allowance < params.amount) {
+      const approveTxHash = await tokenUtils.approveTokens(params.amount);
+      console.log(`✅ Tokens approved! Transaction: ${approveTxHash}`);
+    } else {
+      console.log(`✅ Allowance already sufficient. No approval needed.`);
+    }
+  } catch (error) {
+    console.error(`❌ Error approving tokens:`, error);
+    return;
+  }
 
-  // Simulate completing the swap on Etherlink
-  console.log("\n✅ Step 6: Completing swap on Etherlink with revealed secret")
-  console.log("(CompleteSwap transaction would be sent here)")
+  // Step 3: Initiate the swap on Etherlink
+  console.log("\n🚀 Step 3: Initiating swap on Etherlink...");
+  let txHash;
+  try {
+    txHash = await resolver.initiateSwap(params);
+    console.log(`✅ Swap initiated! Transaction: ${txHash}`);
+  } catch (error) {
+    console.error(`❌ Error initiating swap:`, error);
+    return;
+  }
+
+  // Step 4: Check swap status
+  console.log("\n🔍 Step 4: Checking swap status...");
+  let swapInfo;
+  try {
+    console.log(`Waiting for transaction confirmation...`);
+    // Wait a bit for transaction to be mined (in a real app, you'd poll until confirmed)
+    await new Promise(resolve => setTimeout(resolve, 5000));
+
+    swapInfo = await resolver.getSwapDetails(lockContractId);
+    console.log("Swap Info:", JSON.stringify(
+      swapInfo,
+      (_, v) => (typeof v === "bigint" ? v.toString() : v),
+      2
+    ));
+  } catch (error) {
+    console.error(`❌ Error getting swap info:`, error);
+    // Continue anyway as the transaction might still be pending
+  }
+
+  // Step 5: Print NEAR contract call instructions
+  console.log("\n📝 Step 5: NEAR Contract Call Instructions:");
+  console.log(`Call ${config.near.htlcContract}.create_swap with:`);
+  const nearSwapParams = {
+    swap_id: params.swapId.replace('0x', ''), // Remove 0x prefix for NEAR
+    receiver_id: crossChainInfo.nearAccountId,
+    amount: params.amount.toString(),
+    hashlock: secretHashHex.replace('0x', ''), // Remove 0x prefix for NEAR
+    timelock: params.expiry.toString()
+  };
+  console.log(JSON.stringify(nearSwapParams, null, 2));
+  console.log(`\nNEAR CLI command:`);
+  console.log(`near call ${config.near.htlcContract} create_swap '{"swap_id":"${params.swapId.replace('0x', '')}","receiver_id":"${crossChainInfo.nearAccountId}","amount":"${params.amount.toString()}","hashlock":"${secretHash.replace('0x', '')}","timelock":"${params.expiry.toString()}"}' --accountId YOUR_ACCOUNT_ID --gas 300000000000000`);
+
+  // Step 6: Instructions for claiming on NEAR
+  console.log("\n🔓 Step 6: Instructions for revealing secret and claiming on NEAR:");
+  console.log(`NEAR CLI command to claim:`);
+  console.log(`near call ${config.near.htlcContract} claim '{"swap_id":"${params.swapId.replace('0x', '')}","preimage":"${secretHex.replace('0x', '')}"}' --accountId ${crossChainInfo.nearAccountId} --gas 300000000000000`);
+
+  // Save the secret locally for convenience
+  const secretFile = `./secret-${params.swapId.slice(0, 10)}.json`;
+  try {
+    fs.writeFileSync(secretFile, JSON.stringify({
+      swapId: params.swapId,
+      secret: secretHex,
+      secretHash: secretHashHex,
+      lockContractId,
+      nearSwapParams
+    }, null, 2));
+    console.log(`\n💾 Secret info saved to ${secretFile}`);
+  } catch (error) {
+    console.error(`Could not save secret file:`, error);
+  }
 
   // Summary
-  console.log("\n🎉 Cross-Chain Swap Completed Successfully!")
-  console.log("--------------------------------------")
+  console.log("\n🎉 Cross-Chain Swap Initiated!");
+  console.log("--------------------------------------");
   console.log(
-    "This demo simulates the flow of a cross-chain swap using 1inch Fusion+"
-  )
-  console.log(
-    "In a real environment, these steps would involve actual blockchain transactions"
-  )
+    "Follow the NEAR instructions above to complete the cross-chain swap."
+  );
 }
 
 // Run the demo
-runDemo().catch(console.error)
+runDemo().catch(console.error);

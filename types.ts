@@ -18,6 +18,7 @@ export interface ResolverParams {
   sourceAddress: string;    // Source address on the source chain
   destinationChain: string; // Destination chain (NEAR or Etherlink)
   destinationAddress: string; // Recipient address on the destination chain
+  targetAddressOnDestination?: string; // Actual address/account on destination chain (e.g. NEAR account ID)
   amount: bigint;           // Amount to swap
   secretHash: string;       // Hash of the secret
   expiry: bigint;           // Timestamp when the swap expires

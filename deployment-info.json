@@ -1,7 +1,7 @@
 {
-  "unrealToken": "0xd1fb2a15545032a8170370d7ec47c0fc69a00eed",
-  "unrealHTLC": "0x9B598B2885a32BEF748F4aB361B131e72af7F003",
-  "unrealBridge": "0x0b7b2bCA0d75e56C475BB0AE5a66884E4606B6e2",
+  "unrealToken": "0xB20302C0962aE621c18520bb8BA6Efc29cC793e0",
+  "unrealHTLC": "0xbcccb07D3356D12d05562aBB62B363dF5dD4286D",
+  "unrealBridge": "0xa5D46EBEc77F7B0ceC03ea20Cf652a47c48eA19E",
   "chainId": 128123,
   "nearHtlc": "htlc.unrealai.testnet",
   "nearToken": "token.unrealai.testnet"
