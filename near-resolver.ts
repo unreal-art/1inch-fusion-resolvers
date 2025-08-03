@@ -168,10 +168,10 @@ export class NearResolver {
         preimage: preimage.replace('0x', ''),
       };
 
-      // Call NEAR HTLC contract to claim tokens
+      // Call NEAR HTLC contract to claim tokens using the withdraw method
       const result = await this.account.functionCall({
         contractId: this.config.htlcContract,
-        methodName: 'claim',
+        methodName: 'withdraw',
         args: claimParams,
         gas: '300000000000000', // 300 TGas
       });

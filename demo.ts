@@ -210,8 +210,8 @@ async function runDemo() {
 
   // Step 6: Instructions for claiming on NEAR
   console.log("\n🔓 Step 6: Instructions for revealing secret and claiming on NEAR:");
-  console.log(`NEAR CLI command to claim:`);
-  console.log(`near call ${config.near.htlcContract} claim '{"swap_id":"${params.swapId.replace('0x', '')}","preimage":"${secretHex.replace('0x', '')}"}' --accountId ${crossChainInfo.nearAccountId} --gas 300000000000000`);
+  console.log(`NEAR CLI command to claim (using withdraw method):`);
+  console.log(`near call ${config.near.htlcContract} withdraw '{"lock_contract_id":"${params.swapId.replace('0x', '')}","preimage":"${secretHex.replace('0x', '')}"}' --accountId ${crossChainInfo.nearAccountId} --gas 300000000000000`);
 
   // Save the secret locally for convenience
   const secretFile = `./secret-${params.swapId.slice(0, 10)}.json`;
